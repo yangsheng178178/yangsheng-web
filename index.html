@@ -1716,6 +1716,20 @@ initSlider();
   });
   // 網址帶 #admin 直接開後台
   function checkHash(){
+    if(location.hash==="#synckv"){
+      // 一次性:用網站內建的最新資料(含新圖)強制覆蓋 KV
+      if(confirm("要用目前網站程式的內建資料,覆蓋雲端資料庫嗎?\n\n(這會把最新程式裡的圖片、內容推上雲端。你之前在後台改的內容若沒存進程式,會被覆蓋)")){
+        fetch("/api/data",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({ data: DEFAULT_DATA })
+        }).then(r=>r.json()).then(r=>{
+          if(r.ok){ alert("✅ 已把內建資料推上雲端!\n即將重新載入,你應該會看到最新內容。"); location.hash=""; location.reload(); }
+          else { alert("失敗:"+(r.error||"未知")); }
+        }).catch(e=>alert("失敗:"+e));
+      } else { location.hash=""; }
+      return;
+    }
     if(location.hash==="#admin" || location.hash==="#后台" || location.hash==="#後台"){
       let unlocked=false;
       try{ unlocked=sessionStorage.getItem("ys_admin")==="1"; }catch(e){}
