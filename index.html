@@ -1387,7 +1387,7 @@ function compressImageBG(file, cb){
     try{
       const id=ctx.getImageData(0,0,c.width,c.height);
       const d=id.data, W=c.width, H=c.height;
-      const TH=232; // 白色門檻
+      const TH=225; // 白色門檻(放寬,涵蓋接近白的245-250)
       const isWhite=(idx)=> d[idx]>=TH && d[idx+1]>=TH && d[idx+2]>=TH;
       const visited=new Uint8Array(W*H);
       const stack=[];
@@ -1441,7 +1441,7 @@ function wiAdd(si,e){
   const w=DATA.wraps[si]; if(!WRAP_EDIT[w]) WRAP_EDIT[w]=[];
   const files=[...(e.target.files||[])]; if(!files.length) return;
   files.forEach(f=>compressImageBG(f,function(uri){ WRAP_EDIT[w].push({label:f.name.replace(/\.[^.]+$/,""), img:uri}); wiRefresh(si); }));
-  e.target.value=""; toast("圖片處理中(自動去背+調整大小),完成後記得按儲存");
+  e.target.value=""; toast("🎨 去背處理中…(此為去背版v2) 完成後按儲存");
 }
 function wiReplace(si,i,e){
   const f=e.target.files&&e.target.files[0]; if(!f) return; const w=DATA.wraps[si];
