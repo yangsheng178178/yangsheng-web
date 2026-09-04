@@ -406,7 +406,10 @@
   .wi-btns{display:flex;gap:6px;}
   .wi-btns button,.wi-btns label{flex:1;text-align:center;border:none;border-radius:5px;padding:7px 0;font-size:11.5px;cursor:pointer;font-family:'Noto Sans TC';}
   .wi-rep{background:#f3f1ec;color:#cfd4dc;} .wi-del{background:#3a2030;color:#ff8a8a;}
-  .mv{background:#f3f1ec;border:none;color:#cfd4dc;border-radius:5px;padding:8px 10px;cursor:pointer;font-size:12px;flex:none;}
+  .mv{background:#f3f1ec;border:1px solid #e2ddd0;color:#8b7a55;border-radius:5px;padding:8px 10px;cursor:pointer;font-size:12px;flex:none;font-weight:700;}
+  .mv:hover{background:#e8e0cc;}
+  .ins{background:rgba(60,160,90,.14);border:1px solid #3ca05a;color:#2f8048;border-radius:5px;padding:8px 11px;cursor:pointer;font-size:14px;font-weight:800;flex:none;line-height:1;}
+  .ins:hover{background:#3ca05a;color:#fff;}
   .mv:hover{background:#2b3646;color:#fff;}
   .row-edit{transition:background .3s;}
   .ap-search{position:sticky;top:-18px;z-index:6;background:#ffffff;padding:12px 0 10px;margin:-6px 0 6px;}
@@ -1281,7 +1284,7 @@ function closeAdmin(){
 }
 function closeAdmin(){document.getElementById("adminMask").style.display="none";document.getElementById("adminPanel").classList.remove("open");}
 function fld(label,id,val,hint,ta){const f=ta?`<textarea id="${id}">${esc(val)}</textarea>`:`<input id="${id}" value="${esc(val)}">`;return `<div class="fld"><label>${label}</label>${f}${hint?`<div class="hint">${hint}</div>`:""}</div>`;}
-function row2(a,b,pa,pb){return `<div class="row-edit"><div class="ge"><input class="v0 kbnav" value="${esc(a)}" placeholder="${pa}"><input class="v1 kbnav price-input" value="${esc(b)}" placeholder="${pb}" inputmode="numeric"><button class="mv" title="上移" onclick="moveUp(this)">↑</button><button class="mv" title="下移" onclick="moveDown(this)">↓</button><button class="del" onclick="this.closest('.row-edit').remove()">刪除</button></div></div>`;}
+function row2(a,b,pa,pb){return `<div class="row-edit"><div class="ge"><input class="v0 kbnav" value="${esc(a)}" placeholder="${pa}"><input class="v1 kbnav price-input" value="${esc(b)}" placeholder="${pb}"><button class="ins" title="在此列下方插入一列" onclick="insertRow(this)">+</button><button class="mv" title="上移" onclick="moveUp(this)">↑</button><button class="mv" title="下移" onclick="moveDown(this)">↓</button><button class="del" onclick="this.closest('.row-edit').remove()">刪除</button></div></div>`;}
 function row3(a,b,c,pa,pb,pc){return `<div class="row-edit"><div class="ge"><input class="v0" value="${esc(a)}" placeholder="${pa}"></div><div class="ge"><input class="v1" value="${esc(b)}" placeholder="${pb}"><input class="v2" value="${esc(c)}" placeholder="${pc}"><button class="mv" title="上移" onclick="moveUp(this)">↑</button><button class="mv" title="下移" onclick="moveDown(this)">↓</button><button class="del" onclick="this.closest('.row-edit').remove()">刪除</button></div></div>`;}
 function logoPreviewHTML(){
   const l=(DATA.brand.logo||"");
@@ -1716,20 +1719,6 @@ initSlider();
   });
   // 網址帶 #admin 直接開後台
   function checkHash(){
-    if(location.hash==="#synckv"){
-      // 一次性:用網站內建的最新資料(含新圖)強制覆蓋 KV
-      if(confirm("要用目前網站程式的內建資料,覆蓋雲端資料庫嗎?\n\n(這會把最新程式裡的圖片、內容推上雲端。你之前在後台改的內容若沒存進程式,會被覆蓋)")){
-        fetch("/api/data",{
-          method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({ data: DEFAULT_DATA })
-        }).then(r=>r.json()).then(r=>{
-          if(r.ok){ alert("✅ 已把內建資料推上雲端!\n即將重新載入,你應該會看到最新內容。"); location.hash=""; location.reload(); }
-          else { alert("失敗:"+(r.error||"未知")); }
-        }).catch(e=>alert("失敗:"+e));
-      } else { location.hash=""; }
-      return;
-    }
     if(location.hash==="#admin" || location.hash==="#后台" || location.hash==="#後台"){
       let unlocked=false;
       try{ unlocked=sessionStorage.getItem("ys_admin")==="1"; }catch(e){}
@@ -1763,10 +1752,16 @@ window.addEventListener("scroll",function(){
 /* ===== 後台優化:搜尋、排序、未儲存提醒、備份還原 ===== */
 /* 價格欄自動格式化($與千分位) + 方向鍵上下跳格 */
 function formatPriceInput(inp){
-  let raw = inp.value.replace(/[^0-9]/g,""); // 只留數字
-  if(raw===""){ inp.value=""; return; }
-  const n = parseInt(raw,10);
-  inp.value = "$" + n.toLocaleString("en-US"); // 加$與千分位
+  const val = inp.value;
+  if(val.trim()===""){ inp.value=""; return; }
+  // 判斷:去掉 $、逗號、空白後,是不是純數字
+  const cleaned = val.replace(/[$,\s]/g,"");
+  if(/^[0-9]+$/.test(cleaned)){
+    // 純數字 → 加 $ 與千分位
+    const n = parseInt(cleaned,10);
+    inp.value = "$" + n.toLocaleString("en-US");
+  }
+  // 含文字(例如「電洽」「詢問價」)→ 原樣保留,不動
 }
 document.addEventListener("input", function(e){
   const t = e.target;
@@ -1811,6 +1806,23 @@ function moveDown(btn){
     node.parentNode.insertBefore(next,node); ADMIN_DIRTY=true;
     node.style.background="#1c2733"; setTimeout(()=>{node.style.background="";},350);
   }
+}
+function insertRow(btn){
+  const row = btn.closest(".row-edit");
+  if(!row) return;
+  // 判斷這列是幾欄的(row2兩欄/row3三欄),用同型的空列
+  const inputs = row.querySelectorAll("input");
+  let html;
+  if(inputs.length>=3 && row.querySelector(".v2")){
+    html = (typeof row3==="function") ? row3('','','','','','') : '';
+  } else {
+    html = row2('','','商品名稱','售價');
+  }
+  row.insertAdjacentHTML("afterend", html);
+  ADMIN_DIRTY=true;
+  // 聚焦新列第一格
+  const newRow = row.nextElementSibling;
+  if(newRow){ const f=newRow.querySelector("input"); if(f)f.focus(); newRow.style.background="#1c2733"; setTimeout(()=>{newRow.style.background="";},400); }
 }
 function adminSearch(q){
   q=(q||"").trim().toLowerCase();
