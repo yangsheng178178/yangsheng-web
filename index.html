@@ -1450,9 +1450,39 @@ function wiReplace(si,i,e){
 }
 function wrapGallerySection(){
   WRAP_EDIT=JSON.parse(JSON.stringify(DATA.wrapItems||{}));
-  return (DATA.wraps||[]).map((w,si)=>apAcc(w+"("+(((WRAP_EDIT[w])||[]).length)+" 張)",
-    `<div id="wiS${si}">${wiGridHTML(si)}</div>
-     <label class="addrow" style="display:block;text-align:center;margin-top:10px;cursor:pointer;">＋ 上傳新樣式圖(可多選)<input type="file" accept="image/*" multiple style="display:none" onchange="wiAdd(${si},event)"></label>`)).join("");
+  const addBtn = `<button class="addrow" style="display:block;width:100%;margin-bottom:14px;" onclick="wrapAddSeries()">＋ 新增包膜系列</button>`;
+  const list = (DATA.wraps||[]).map((w,si)=>apAcc(
+    w+"("+(((WRAP_EDIT[w])||[]).length)+" 張)",
+    `<div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button class="wi-del" style="padding:7px 14px;" onclick="wrapDelSeries(${si})">🗑 刪除整個系列</button></div>
+     <div id="wiS${si}">${wiGridHTML(si)}</div>
+     <label class="addrow" style="display:block;text-align:center;margin-top:10px;cursor:pointer;">＋ 上傳新樣式圖(可多選)<input type="file" accept="image/*" multiple style="display:none" onchange="wiAdd(${si},event)"></label>`
+  )).join("");
+  return addBtn + list;
+}
+function wrapAddSeries(){
+  const name = prompt("請輸入新系列名稱(例如:授權款、素色膜):");
+  if(name===null) return;
+  const n = name.trim();
+  if(!n){ alert("名稱不能空白"); return; }
+  if(!DATA.wraps) DATA.wraps=[];
+  if(DATA.wraps.indexOf(n)>=0){ alert("這個系列已經存在"); return; }
+  DATA.wraps.push(n);
+  if(!DATA.wrapItems) DATA.wrapItems={};
+  DATA.wrapItems[n]=[];
+  ADMIN_DIRTY=true;
+  // 重新渲染包膜區塊
+  buildAdmin();
+  toast("已新增系列「"+n+"」,記得按儲存");
+}
+function wrapDelSeries(si){
+  const w = DATA.wraps[si];
+  const cnt = (DATA.wrapItems && DATA.wrapItems[w] ? DATA.wrapItems[w].length : 0);
+  if(!confirm("確定刪除系列「"+w+"」嗎?\n\n裡面的 "+cnt+" 張圖片也會一起刪除,無法復原。")) return;
+  DATA.wraps.splice(si,1);
+  if(DATA.wrapItems) delete DATA.wrapItems[w];
+  ADMIN_DIRTY=true;
+  buildAdmin();
+  toast("已刪除系列「"+w+"」,記得按儲存");
 }
 
 /* ---- 首頁輪播圖管理 ---- */
