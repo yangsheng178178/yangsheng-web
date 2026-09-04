@@ -1376,6 +1376,59 @@ function compressImage(file, cb){
   }; img.src=r.result; };
   r.readAsDataURL(file);
 }
+// 帶自動去背的圖片處理:去掉白色背景(只去外圈相連的白,保留內部白),再壓到與其他圖一致(520px)
+function compressImageBG(file, cb){
+  const r=new FileReader();
+  r.onload=function(){ const img=new Image(); img.onload=function(){
+    // 先畫到原始尺寸 canvas 做去背
+    const c=document.createElement("canvas"); c.width=img.width; c.height=img.height;
+    const ctx=c.getContext("2d"); ctx.drawImage(img,0,0);
+    let removed=false;
+    try{
+      const id=ctx.getImageData(0,0,c.width,c.height);
+      const d=id.data, W=c.width, H=c.height;
+      const TH=232; // 白色門檻
+      const isWhite=(idx)=> d[idx]>=TH && d[idx+1]>=TH && d[idx+2]>=TH;
+      const visited=new Uint8Array(W*H);
+      const stack=[];
+      // 從四邊的白色像素開始
+      for(let x=0;x<W;x++){ for(const y of [0,H-1]){ const p=y*W+x; if(isWhite(p*4)&&!visited[p]){visited[p]=1;stack.push(p);} } }
+      for(let y=0;y<H;y++){ for(const x of [0,W-1]){ const p=y*W+x; if(isWhite(p*4)&&!visited[p]){visited[p]=1;stack.push(p);} } }
+      while(stack.length){
+        const p=stack.pop(); const x=p%W, y=(p/W)|0;
+        const nb=[[x-1,y],[x+1,y],[x,y-1],[x,y+1]];
+        for(const [nx,ny] of nb){
+          if(nx<0||ny<0||nx>=W||ny>=H) continue;
+          const np=ny*W+nx;
+          if(!visited[np] && isWhite(np*4)){ visited[np]=1; stack.push(np); }
+        }
+      }
+      // 被標記的白色→透明
+      for(let p=0;p<W*H;p++){ if(visited[p]) d[p*4+3]=0; }
+      ctx.putImageData(id,0,0);
+      removed=true;
+    }catch(e){ /* 去背失敗(例如跨網域)就用原圖 */ }
+    // 找出非透明範圍(bbox)裁切
+    let bx0=0,by0=0,bx1=c.width,by1=c.height;
+    if(removed){
+      try{
+        const id2=ctx.getImageData(0,0,c.width,c.height); const d2=id2.data;
+        let minX=c.width,minY=c.height,maxX=0,maxY=0,found=false;
+        for(let y=0;y<c.height;y++){ for(let x=0;x<c.width;x++){ if(d2[(y*c.width+x)*4+3]>10){ found=true; if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; } } }
+        if(found){ bx0=minX; by0=minY; bx1=maxX+1; by1=maxY+1; }
+      }catch(e){}
+    }
+    const cropW=Math.max(1,bx1-bx0), cropH=Math.max(1,by1-by0);
+    // 壓到最大 520px(與其他圖一致)
+    const MAX=520; const sc=Math.min(1, MAX/Math.max(cropW,cropH));
+    const out=document.createElement("canvas"); out.width=Math.max(1,Math.round(cropW*sc)); out.height=Math.max(1,Math.round(cropH*sc));
+    out.getContext("2d").drawImage(c, bx0,by0,cropW,cropH, 0,0,out.width,out.height);
+    let uri=out.toDataURL("image/webp",0.85);
+    if(uri.indexOf("data:image/webp")!==0) uri=out.toDataURL("image/png");
+    cb(uri);
+  }; img.src=r.result; };
+  r.readAsDataURL(file);
+}
 function wiGridHTML(si){
   const w=DATA.wraps[si]; const list=(WRAP_EDIT&&WRAP_EDIT[w])||[];
   if(!list.length) return `<div class="hint">此系列目前沒有圖片,按下方按鈕上傳。</div>`;
@@ -1387,12 +1440,12 @@ function wiDel(si,i){ if(!confirm("刪除這張樣式圖?")) return; const w=DAT
 function wiAdd(si,e){
   const w=DATA.wraps[si]; if(!WRAP_EDIT[w]) WRAP_EDIT[w]=[];
   const files=[...(e.target.files||[])]; if(!files.length) return;
-  files.forEach(f=>compressImage(f,function(uri){ WRAP_EDIT[w].push({label:f.name.replace(/\.[^.]+$/,""), img:uri}); wiRefresh(si); }));
-  e.target.value=""; toast("圖片處理中,加入後記得按儲存");
+  files.forEach(f=>compressImageBG(f,function(uri){ WRAP_EDIT[w].push({label:f.name.replace(/\.[^.]+$/,""), img:uri}); wiRefresh(si); }));
+  e.target.value=""; toast("圖片處理中(自動去背+調整大小),完成後記得按儲存");
 }
 function wiReplace(si,i,e){
   const f=e.target.files&&e.target.files[0]; if(!f) return; const w=DATA.wraps[si];
-  compressImage(f,function(uri){ WRAP_EDIT[w][i].img=uri; wiRefresh(si); toast("已換圖,記得按儲存"); });
+  compressImageBG(f,function(uri){ WRAP_EDIT[w][i].img=uri; wiRefresh(si); toast("已換圖,記得按儲存"); });
   e.target.value="";
 }
 function wrapGallerySection(){
