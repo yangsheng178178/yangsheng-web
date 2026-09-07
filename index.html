@@ -1846,13 +1846,12 @@ function formatPriceInput(inp){
   }
   // 含文字(例如「電洽」「詢問價」)→ 原樣保留,不動
 }
-document.addEventListener("input", function(e){
+document.addEventListener("blur", function(e){
   const t = e.target;
   if(t && t.classList && t.classList.contains("price-input")){
-    // 記住游標位置概念:格式化後移到最後(數字輸入通常在末端)
     formatPriceInput(t);
   }
-});
+}, true);
 document.addEventListener("keydown", function(e){
   const t = e.target;
   if(!t || !t.classList || !t.classList.contains("kbnav")) return;
