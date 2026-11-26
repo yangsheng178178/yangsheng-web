@@ -343,7 +343,7 @@
   .row-edit .del{background:#e5484d;border:none;color:#fff;border-radius:5px;padding:8px 15px;cursor:pointer;font-size:12.5px;font-weight:700;flex:none;transition:background .15s;}
   .row-edit .del:hover{background:#c93a3f;}
   .addrow{width:100%;background:rgba(191,140,66,.14);border:1.5px solid var(--signal);color:var(--signal);border-radius:7px;padding:12px;font-size:13.5px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC';margin-top:6px;transition:background .15s,color .15s;}
-  .addrow-top{margin-top:2px;margin-bottom:10px;}
+  .addrow-top{margin-top:2px;margin-bottom:10px;border-style:dashed;}
   .addrow:hover{background:var(--signal);color:#fff;}
   .ap-note{font-size:11.5px;color:#7b828e;line-height:1.6;background:#f7f6f2;border:1px solid #f3f1ec;border-radius:6px;padding:11px 12px;margin-bottom:18px;}
   #toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 22px;border-radius:50px;font-size:13px;font-weight:600;z-index:100;opacity:0;transition:all .3s;pointer-events:none;}
@@ -397,7 +397,11 @@
   .grp-head input{flex:1;background:#ffffff;border:1px solid #e2ddd0;border-radius:5px;color:#bf8c42;padding:9px 11px;font-size:13px;font-weight:700;font-family:'Noto Sans TC';}
   .grp-head input:focus{outline:none;border-color:var(--signal);}
   .grp-del{background:#3a2030;border:none;color:#ff8a8a;border-radius:5px;padding:8px 11px;cursor:pointer;font-size:12px;flex:none;}
-  .hd-row{display:flex;gap:6px;flex-wrap:wrap;}
+  .hd-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .hd-wrap{position:relative;display:inline-flex;align-items:center;}
+  .hd-wrap .hd{padding-right:22px;}
+  .hd-del{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:17px;height:17px;line-height:15px;text-align:center;border:none;border-radius:50%;background:#3a2030;color:#ff8a8a;font-size:11px;cursor:pointer;padding:0;}
+  .addcol{background:rgba(191,140,66,.14);border:1.5px solid var(--signal);color:var(--signal);border-radius:6px;padding:8px 12px;font-size:12.5px;cursor:pointer;white-space:nowrap;flex:none;}
   .hd-row input{flex:1;min-width:86px;background:#ffffff;border:1px solid #e2ddd0;border-radius:5px;color:#2a2f38;padding:8px 9px;font-size:12.5px;font-family:'Noto Sans TC';}
   .wi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
   .wi-item{border:1px solid #e2ddd0;border-radius:7px;background:#ffffff;padding:8px;display:flex;flex-direction:column;gap:6px;}
@@ -1340,11 +1344,42 @@ function grpStock(g){
     <button class="addrow" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend', row3('','','','機型與規格','電池','盒裝/備註'))">＋ 新增機器</button></div>`;
 }
 function grpRepair(g){
-  const hds=(g.headers||[]).map((h,i)=>`<input class="hd" value="${esc(h)}" placeholder="欄位${i+1}">`).join("");
+  const hds=(g.headers||[]).map((h,i)=>`<span class="hd-wrap"><input class="hd" value="${esc(h)}" placeholder="欄位${i+1}">${i>=1?`<button class="hd-del" title="刪除這個機型欄" onclick="delRepCol(this)">✕</button>`:``}</span>`).join("");
   return `<div class="grp"><div class="grp-head"><input class="g-name" value="${esc(g.title||"")}" placeholder="系列名稱"><button class="mv" title="整組上移" onclick="moveUp(this)">↑</button><button class="mv" title="整組下移" onclick="moveDown(this)">↓</button><button class="grp-del" onclick="if(confirm('刪除整組?'))this.closest('.grp').remove()">刪整組</button></div>
-    <div class="fld"><label>欄位標題(第一欄是維修項目,其餘為機型)</label><div class="hd-row">${hds}</div></div>
+    <div class="fld"><label>欄位標題(第一欄是維修項目,其餘為機型) — 可按右側按鈕增減機型</label><div class="hd-row">${hds}<button class="addcol" title="新增一個機型欄位" onclick="addRepCol(this)">＋ 機型欄</button></div></div>
     <div class="g-rows">${(g.rows||[]).map(r=>rowRep(r,g.headers)).join("")}</div>
     <button class="addrow" onclick="addRepRow(this)">＋ 新增維修項目</button></div>`;
+}
+// 維修系列:新增一個機型欄位(欄位標題+每一列都補一格)
+function addRepCol(btn){
+  const grp=btn.closest(".grp");
+  const hdRow=grp.querySelector(".hd-row");
+  const n=hdRow.querySelectorAll(".hd").length; // 現有欄位數
+  // 在按鈕前插入一個新欄位標題
+  const span=document.createElement("span"); span.className="hd-wrap";
+  span.innerHTML=`<input class="hd" value="" placeholder="欄位${n+1}"><button class="hd-del" title="刪除這個機型欄" onclick="delRepCol(this)">✕</button>`;
+  hdRow.insertBefore(span, btn);
+  // 每一列資料也補一格(放在刪除鈕前面)
+  grp.querySelectorAll(".g-rows .row-edit .ge:last-child").forEach(ge=>{
+    const inp=document.createElement("input");
+    inp.className="v"+n; inp.value=""; inp.placeholder="機型"+n;
+    const firstMv=ge.querySelector(".mv");
+    ge.insertBefore(inp, firstMv);
+  });
+}
+// 維修系列:刪除一個機型欄位
+function delRepCol(btn){
+  const grp=btn.closest(".grp");
+  const hdWrap=btn.closest(".hd-wrap");
+  const hdRow=grp.querySelector(".hd-row");
+  const idx=[...hdRow.querySelectorAll(".hd-wrap")].indexOf(hdWrap); // 第几个机型栏(0=第一个机型,即整体第2栏)
+  if(idx<0) return;
+  hdWrap.remove();
+  // 删掉每列对应的那格(机型栏第idx个 = .ge 里价格input的第idx个)
+  grp.querySelectorAll(".g-rows .row-edit .ge:last-child").forEach(ge=>{
+    const inputs=ge.querySelectorAll("input");
+    if(inputs[idx]) inputs[idx].remove();
+  });
 }
 function addRepRow(btn){ const grp=btn.closest(".grp"); const headers=[...grp.querySelectorAll(".hd")].map(i=>i.value); btn.previousElementSibling.insertAdjacentHTML("beforeend", rowRep([], headers)); }
 function grpCarrier(c){
@@ -1357,9 +1392,12 @@ function grpCarrier(c){
     <div class="g5-rows">${(c.g5||[]).map(rowPlan).join("")}</div>
     <button class="addrow" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend', rowPlan([]))">＋ 新增 5G 方案</button></div>`;
 }
-function addGrp(containerId, kind){
-  const make={ price:()=>grpPrice({rows:[["",""]]}), recycle:()=>grpRecycle({rows:[["",""]]}), stock:()=>grpStock({items:[["","",""]]}), repair:()=>grpRepair({headers:["維修項目","機型1","機型2"],rows:[]}), carrier:()=>grpCarrier({g4:[],g5:[]}) };
-  document.getElementById(containerId).insertAdjacentHTML("beforeend", make[kind]());
+function addGrp(containerId, kind, atTop){
+  const make={ price:()=>grpPrice({rows:[["",""]]}), recycle:()=>grpRecycle({rows:[["",""]]}), stock:()=>grpStock({items:[["","",""]]}), repair:()=>grpRepair({headers:["維修項目","機型1","機型2","機型3","機型4"],rows:[]}), carrier:()=>grpCarrier({g4:[],g5:[]}) };
+  const box=document.getElementById(containerId);
+  box.insertAdjacentHTML(atTop?"afterbegin":"beforeend", make[kind]());
+  const el=atTop?box.firstElementChild:box.lastElementChild;
+  if(el){ el.scrollIntoView({behavior:"smooth",block:"center"}); const nm=el.querySelector(".g-name"); if(nm) nm.focus(); }
 }
 
 /* ---- 包膜圖庫 ---- */
@@ -1576,20 +1614,24 @@ function buildAdmin(){
       ${fld("回收區下方備註","f_recfoot",d.recycleFoot,null,true)}`)}
 
     ${apAcc("新機報價表(各品牌)", `
+      <button class="addrow addrow-top" onclick="addGrp('npGroups','price',true)">＋ 在最上方新增品牌分類</button>
       <div id="npGroups">${d.newPrices.map(grpPrice).join("")}</div>
-      <button class="addrow" onclick="addGrp('npGroups','price')">＋ 新增品牌分類</button>`)}
+      <button class="addrow" onclick="addGrp('npGroups','price')">＋ 在最下方新增品牌分類</button>`)}
 
     ${apAcc("二手機庫存", `
+      <button class="addrow addrow-top" onclick="addGrp('usGroups','stock',true)">＋ 在最上方新增系列</button>
       <div id="usGroups">${d.usedStock.map(grpStock).join("")}</div>
-      <button class="addrow" onclick="addGrp('usGroups','stock')">＋ 新增系列</button>`)}
+      <button class="addrow" onclick="addGrp('usGroups','stock')">＋ 在最下方新增系列</button>`)}
 
     ${apAcc("維修報價・iPhone", `
+      <button class="addrow addrow-top" onclick="addGrp('irGroups','repair',true)">＋ 在最上方新增系列表格</button>
       <div id="irGroups">${d.iphoneRepair.map(grpRepair).join("")}</div>
-      <button class="addrow" onclick="addGrp('irGroups','repair')">＋ 新增系列表格</button>`)}
+      <button class="addrow" onclick="addGrp('irGroups','repair')">＋ 在最下方新增系列表格</button>`)}
 
     ${apAcc("維修報價・iPad", `
+      <button class="addrow addrow-top" onclick="addGrp('prGroups','repair',true)">＋ 在最上方新增系列表格</button>
       <div id="prGroups">${d.ipadRepair.map(grpRepair).join("")}</div>
-      <button class="addrow" onclick="addGrp('prGroups','repair')">＋ 新增系列表格</button>`)}
+      <button class="addrow" onclick="addGrp('prGroups','repair')">＋ 在最下方新增系列表格</button>`)}
 
     ${apAcc("回收價格", `
       <div class="fld"><label>Apple 新機回收價</label></div>
@@ -1599,12 +1641,14 @@ function buildAdmin(){
       <div id="rsRows">${d.recycleNewSamsung.map(r=>row2(r[0],r[1],"型號","收購價")).join("")}</div>
       <button class="addrow" onclick="document.getElementById('rsRows').insertAdjacentHTML('beforeend', row2('','','型號','收購價'))">＋ 新增</button>
       <div class="fld" style="margin-top:12px;"><label>二手機回收(分類表)</label></div>
+      <button class="addrow addrow-top" onclick="addGrp('ruGroups','recycle',true)">＋ 在最上方新增分類</button>
       <div id="ruGroups">${d.recycleUsed.map(grpRecycle).join("")}</div>
-      <button class="addrow" onclick="addGrp('ruGroups','recycle')">＋ 新增分類</button>`)}
+      <button class="addrow" onclick="addGrp('ruGroups','recycle')">＋ 在最下方新增分類</button>`)}
 
     ${apAcc("門號資費(三大電信)", `
+      <button class="addrow addrow-top" onclick="addGrp('tcGroups','carrier',true)">＋ 在最上方新增電信</button>
       <div id="tcGroups">${d.carriers.map(grpCarrier).join("")}</div>
-      <button class="addrow" onclick="addGrp('tcGroups','carrier')">＋ 新增電信</button>`)}
+      <button class="addrow" onclick="addGrp('tcGroups','carrier')">＋ 在最下方新增電信</button>`)}
 
     ${apAcc("包膜圖庫(圖片管理)", `
       <div class="hint" style="margin-bottom:10px;">依「包膜款式清單」分系列管理。上傳自動壓縮至長邊 520px;可一次選多張。</div>
