@@ -861,12 +861,35 @@ const telHref = s => "tel:"+String(s).replace(/[^0-9+]/g,"");
 const arrToText = a => (a||[]).join("\n");
 const textToArr = t => String(t).split("\n").map(x=>x.trim()).filter(Boolean);
 const isPrice = s => /^\$?[0-9]/.test(String(s));
+// 自動金額格式:純數字→$+千分位;已有$的補千分位;含文字(電洽/來電詢問等)原樣不動;空值不動
+function money(s){
+  const v=String(s==null?"":s).trim();
+  if(v==="") return "";
+  // 去掉已有的 $、逗號、空白,看剩下是不是純數字
+  const cleaned=v.replace(/[$,\s]/g,"");
+  if(/^[0-9]+$/.test(cleaned)){
+    return "$"+parseInt(cleaned,10).toLocaleString("en-US");
+  }
+  return esc(v); // 含文字的原樣顯示(例:電洽、面議)
+}
 
 function dt(headers, rows, firstRowHeader){
+  // 每一欄判斷是不是「金額欄」:看欄位標題有沒有價/$/收購/售/折抵/預繳,
+  // 或整欄內容都像金額($開頭或純數字),才對那一欄自動補 $。約期、GB數、優惠文字不會被補。
+  const moneyCols = headers.map((h,ci)=>{
+    if(ci===0) return false; // 第一欄一律是名稱/項目
+    const hName=String(h||"");
+    if(/[價格費]|\$|收購|售|折抵|預繳|收購價|金額/.test(hName)) return true;
+    // 欄名看不出來→看整欄資料:非空格子是否都像金額
+    const cells=rows.map(r=>String((r||[])[ci]||"").trim()).filter(x=>x!=="");
+    if(!cells.length) return false;
+    return cells.every(x=>/^\$/.test(x) || /^[0-9][0-9,]*$/.test(x));
+  });
   const head = "<tr>"+headers.map(h=>`<th>${esc(h)}</th>`).join("")+"</tr>";
   const body = rows.map(r=>"<tr>"+r.map((c,i)=>{
-    if(firstRowHeader && i===0) return `<td class="rowh">${esc(c)}</td>`;
-    return `<td class="${isPrice(c)?'price':''}">${esc(c)}</td>`;
+    if(i===0) return `<td class="${firstRowHeader?'rowh':''}">${esc(c)}</td>`;
+    if(moneyCols[i]) return `<td class="price">${money(c)}</td>`; // 金額欄自動補 $
+    return `<td class="${isPrice(c)?'price':''}">${esc(c)}</td>`; // 其他欄原樣
   }).join("")+"</tr>").join("");
   return `<div class="tscroll"><table class="dt${headers.length<=2?' cols-2':''}">${head}${body}</table></div>`;
 }
@@ -971,7 +994,7 @@ function pageHome(){
       <div class="section-head"><div><span class="section-num">本週主打</span><h2 class="section-title">熱門新機，現貨供應</h2></div>
         <a class="dc-link" href="#pricing" style="color:var(--signal);">看完整報價 →</a></div>
       <div class="hot-grid">
-        ${d.newPhones.map(p=>{const livePrice=lookupPrice(p.model,p.spec)||p.price;return `<a class="model-card" href="#pricing"><div class="ph">${esc(p.model)}</div><div class="px">${esc(p.spec)}</div><div class="pr">${esc(livePrice)}</div></a>`;}).join("")}
+        ${d.newPhones.map(p=>{const livePrice=lookupPrice(p.model,p.spec)||p.price;return `<a class="model-card" href="#pricing"><div class="ph">${esc(p.model)}</div><div class="px">${esc(p.spec)}</div><div class="pr">${money(livePrice)}</div></a>`;}).join("")}
       </div>
     </div>
   </section>`:""}
