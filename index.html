@@ -1312,7 +1312,10 @@ function closeAdmin(){
 function closeAdmin(){document.getElementById("adminMask").style.display="none";document.getElementById("adminPanel").classList.remove("open");}
 function fld(label,id,val,hint,ta){const f=ta?`<textarea id="${id}">${esc(val)}</textarea>`:`<input id="${id}" value="${esc(val)}">`;return `<div class="fld"><label>${label}</label>${f}${hint?`<div class="hint">${hint}</div>`:""}</div>`;}
 function row2(a,b,pa,pb){return `<div class="row-edit"><div class="ge"><input class="v0 kbnav" value="${esc(a)}" placeholder="${pa}"><input class="v1 kbnav price-input" value="${esc(b)}" placeholder="${pb}"><button class="ins" title="在此列下方插入一列" onclick="insertRow(this)">+</button><button class="mv" title="上移" onclick="moveUp(this)">↑</button><button class="mv" title="下移" onclick="moveDown(this)">↓</button><button class="del" onclick="this.closest('.row-edit').remove()">刪除</button></div></div>`;}
-function row3(a,b,c,pa,pb,pc){return `<div class="row-edit"><div class="ge"><input class="v0" value="${esc(a)}" placeholder="${pa}"></div><div class="ge"><input class="v1" value="${esc(b)}" placeholder="${pb}"><input class="v2" value="${esc(c)}" placeholder="${pc}"><button class="mv" title="上移" onclick="moveUp(this)">↑</button><button class="mv" title="下移" onclick="moveDown(this)">↓</button><button class="del" onclick="this.closest('.row-edit').remove()">刪除</button></div></div>`;}
+function row3(a,b,c,pa,pb,pc,moneyIdx){
+  const c1="v1"+(moneyIdx===1?" price-input":"");
+  const c2="v2"+(moneyIdx===2?" price-input":"");
+  return `<div class="row-edit"><div class="ge"><input class="v0" value="${esc(a)}" placeholder="${pa}"></div><div class="ge"><input class="${c1}" value="${esc(b)}" placeholder="${pb}"><input class="${c2}" value="${esc(c)}" placeholder="${pc}"><button class="mv" title="上移" onclick="moveUp(this)">↑</button><button class="mv" title="下移" onclick="moveDown(this)">↓</button><button class="del" onclick="this.closest('.row-edit').remove()">刪除</button></div></div>`;}
 function logoPreviewHTML(){
   const l=(DATA.brand.logo||"");
   if(l) return `<div style="display:flex;align-items:center;gap:10px;margin-top:8px;"><img src="${esc(l)}" style="max-height:40px;max-width:160px;background:#fff;padding:4px;border-radius:4px;"><button class="del" style="padding:8px 12px;" onclick="removeLogo()">移除</button></div>`;
@@ -1331,7 +1334,7 @@ function removeLogo(){ DATA.brand.logo=""; const fi=document.getElementById("log
 function apAcc(title, inner, open){ return `<details class="ap-acc"${open?" open":""}><summary>${esc(title)}</summary><div class="ap-acc-body">${inner}</div></details>`; }
 
 function rowRep(vals, headers){
-  const prices = headers.slice(1).map((h,i)=>`<input class="v${i+1}" value="${esc((vals||[])[i+1]||"")}" placeholder="${esc(h||("欄"+(i+2)))}">`).join("");
+  const prices = headers.slice(1).map((h,i)=>`<input class="v${i+1} price-input" value="${esc((vals||[])[i+1]||"")}" placeholder="${esc(h||("欄"+(i+2)))}">`).join("");
   return `<div class="row-edit"><div class="ge"><input class="v0" value="${esc((vals||[])[0]||"")}" placeholder="${esc(headers[0]||"項目")}"></div><div class="ge">${prices}<button class="mv" title="上移" onclick="moveUp(this)">↑</button><button class="mv" title="下移" onclick="moveDown(this)">↓</button><button class="del" onclick="this.closest('.row-edit').remove()">刪除</button></div></div>`;
 }
 function rowPlan(vals){
@@ -1626,8 +1629,8 @@ function buildAdmin(){
       ${fld("小標","h_p2t",d.hero.p2tag)}${fld("大字","h_p2b",d.hero.p2big)}${fld("說明","h_p2n",d.hero.p2note)}`)}
 
     ${apAcc("首頁主打新機(四格)", `
-      <div id="phRows">${d.newPhones.map(p=>row3(p.model,p.spec,p.price,"型號","容量","售價")).join("")}</div>
-      <button class="addrow" onclick="document.getElementById('phRows').insertAdjacentHTML('beforeend', row3('','','','型號','容量','售價'))">＋ 新增</button>`)}
+      <div id="phRows">${d.newPhones.map(p=>row3(p.model,p.spec,p.price,"型號","容量","售價",2)).join("")}</div>
+      <button class="addrow" onclick="document.getElementById('phRows').insertAdjacentHTML('beforeend', row3('','','','型號','容量','售價',2))">＋ 新增</button>`)}
 
     ${apAcc("跑馬燈與各項清單", `
       ${fld("跑馬燈標語(每行一則)","f_banners",arrToText(d.banners),null,true)}
