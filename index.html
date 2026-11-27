@@ -1317,7 +1317,7 @@ function row2(a,b,pa,pb){return `<div class="row-edit"><div class="ge"><input cl
 function row3(a,b,c,pa,pb,pc,moneyIdx){
   const c1="v1"+(moneyIdx===1?" price-input":"");
   const c2="v2"+(moneyIdx===2?" price-input":"");
-  return `<div class="row-edit"><div class="ge"><input class="v0" value="${esc(a)}" placeholder="${pa}"></div><div class="ge"><input class="${c1}" value="${esc(b)}" placeholder="${pb}"><input class="${c2}" value="${esc(c)}" placeholder="${pc}"><button class="mv" title="上移" onclick="moveUp(this)">↑</button><button class="mv" title="下移" onclick="moveDown(this)">↓</button><button class="del" onclick="this.closest('.row-edit').remove()">刪除</button></div></div>`;}
+  return `<div class="row-edit"><div class="ge"><input class="v0" value="${esc(a)}" placeholder="${pa}"></div><div class="ge"><input class="${c1}" value="${esc(b)}" placeholder="${pb}"><input class="${c2}" value="${esc(c)}" placeholder="${pc}"><button class="ins" title="在此列下方插入一列" onclick="insertRow(this)">+</button><button class="mv" title="上移" onclick="moveUp(this)">↑</button><button class="mv" title="下移" onclick="moveDown(this)">↓</button><button class="del" onclick="this.closest('.row-edit').remove()">刪除</button></div></div>`;}
 function logoPreviewHTML(){
   const l=(DATA.brand.logo||"");
   if(l) return `<div style="display:flex;align-items:center;gap:10px;margin-top:8px;"><img src="${esc(l)}" style="max-height:40px;max-width:160px;background:#fff;padding:4px;border-radius:4px;"><button class="del" style="padding:8px 12px;" onclick="removeLogo()">移除</button></div>`;
@@ -1368,8 +1368,9 @@ function grpSvc(s){
 }
 function grpStock(g){
   return `<div class="grp"><div class="grp-head"><input class="g-name" value="${esc(g.series||"")}" placeholder="系列名稱(例:iPhone 15 系列)"><button class="mv" title="整組上移" onclick="moveUp(this)">↑</button><button class="mv" title="整組下移" onclick="moveDown(this)">↓</button><button class="grp-del" onclick="if(confirm('刪除整組?'))this.closest('.grp').remove()">刪整組</button></div>
+    <button class="addrow addrow-top" onclick="this.nextElementSibling.insertAdjacentHTML('afterbegin', row3('','','','機型與規格','電池','盒裝/備註')); const f=this.nextElementSibling.firstElementChild.querySelector('input'); if(f)f.focus();">＋ 在最上方新增機器</button>
     <div class="g-rows">${(g.items||[]).map(r=>row3(r[0],r[1],r[2],"機型與規格","電池","盒裝/備註")).join("")}</div>
-    <button class="addrow" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend', row3('','','','機型與規格','電池','盒裝/備註'))">＋ 新增機器</button></div>`;
+    <button class="addrow" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend', row3('','','','機型與規格','電池','盒裝/備註'))">＋ 在最下方新增機器</button></div>`;
 }
 function grpRepair(g){
   const hds=(g.headers||[]).map((h,i)=>`<span class="hd-wrap"><input class="hd" value="${esc(h)}" placeholder="欄位${i+1}">${i>=1?`<button class="hd-del" title="刪除這個機型欄" onclick="delRepCol(this)">✕</button>`:``}</span>`).join("");
@@ -1972,7 +1973,9 @@ function insertRow(btn){
   const inputs = row.querySelectorAll("input");
   let html;
   if(inputs.length>=3 && row.querySelector(".v2")){
-    html = (typeof row3==="function") ? row3('','','','','','') : '';
+    // row3:偵測原列哪一欄是金額欄(有price-input),插入的新列保持一致
+    let mIdx; if(row.querySelector(".v1.price-input")) mIdx=1; else if(row.querySelector(".v2.price-input")) mIdx=2;
+    html = (typeof row3==="function") ? row3('','','','','','',mIdx) : '';
   } else {
     html = row2('','','商品名稱','售價');
   }
