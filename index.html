@@ -1517,29 +1517,46 @@ function wiReplace(si,i,e){
 }
 function wrapGallerySection(){
   WRAP_EDIT=JSON.parse(JSON.stringify(DATA.wrapItems||{}));
-  const addBtn = `<button class="addrow" style="display:block;width:100%;margin-bottom:14px;" onclick="wrapAddSeries()">＋ 新增包膜系列</button>`;
+  const addBtnTop = `<button class="addrow addrow-top" style="display:block;width:100%;margin-bottom:12px;" onclick="wrapAddSeries(true)">＋ 在最上方新增包膜系列</button>`;
+  const addBtnBottom = `<button class="addrow" style="display:block;width:100%;margin-top:4px;" onclick="wrapAddSeries(false)">＋ 在最下方新增包膜系列</button>`;
+  const total = (DATA.wraps||[]).length;
   const list = (DATA.wraps||[]).map((w,si)=>apAcc(
     w+"("+(((WRAP_EDIT[w])||[]).length)+" 張)",
-    `<div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button class="wi-del" style="padding:7px 14px;" onclick="wrapDelSeries(${si})">🗑 刪除整個系列</button></div>
+    `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
+       <div style="display:flex;gap:6px;">
+         <button class="mv" title="這個系列往上移" onclick="wrapMoveSeries(${si},-1)" ${si===0?'disabled style="opacity:.3"':''}>↑ 上移</button>
+         <button class="mv" title="這個系列往下移" onclick="wrapMoveSeries(${si},1)" ${si===total-1?'disabled style="opacity:.3"':''}>↓ 下移</button>
+       </div>
+       <button class="wi-del" style="padding:7px 14px;" onclick="wrapDelSeries(${si})">🗑 刪除整個系列</button>
+     </div>
      <div id="wiS${si}">${wiGridHTML(si)}</div>
      <label class="addrow" style="display:block;text-align:center;margin-top:10px;cursor:pointer;">＋ 上傳新樣式圖(可多選)<input type="file" accept="image/*" multiple style="display:none" onchange="wiAdd(${si},event)"></label>`
   )).join("");
-  return addBtn + list;
+  return addBtnTop + list + addBtnBottom;
 }
-function wrapAddSeries(){
+function wrapAddSeries(atTop){
   const name = prompt("請輸入新系列名稱(例如:授權款、素色膜):");
   if(name===null) return;
   const n = name.trim();
   if(!n){ alert("名稱不能空白"); return; }
   if(!DATA.wraps) DATA.wraps=[];
   if(DATA.wraps.indexOf(n)>=0){ alert("這個系列已經存在"); return; }
-  DATA.wraps.push(n);
+  if(atTop) DATA.wraps.unshift(n); else DATA.wraps.push(n);
   if(!DATA.wrapItems) DATA.wrapItems={};
   DATA.wrapItems[n]=[];
   ADMIN_DIRTY=true;
   // 重新渲染包膜區塊
   buildAdmin();
-  toast("已新增系列「"+n+"」,記得按儲存");
+  toast("已新增系列「"+n+"」"+(atTop?"(已置頂)":"")+",記得按儲存");
+}
+// 包膜系列上移/下移
+function wrapMoveSeries(si, dir){
+  if(!DATA.wraps) return;
+  const j = si + dir;
+  if(j<0 || j>=DATA.wraps.length) return;
+  const tmp = DATA.wraps[si]; DATA.wraps[si]=DATA.wraps[j]; DATA.wraps[j]=tmp;
+  ADMIN_DIRTY=true;
+  buildAdmin();
 }
 function wrapDelSeries(si){
   const w = DATA.wraps[si];
