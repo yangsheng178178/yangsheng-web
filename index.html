@@ -408,6 +408,9 @@
   .wi-item img{width:100%;height:120px;object-fit:contain;background:#f7f6f2;border-radius:5px;}
   .wi-item input{background:#f7f6f2;border:1px solid #e2ddd0;border-radius:5px;color:#2a2f38;padding:7px 9px;font-size:12.5px;font-family:'Noto Sans TC';width:100%;}
   .wi-btns{display:flex;gap:6px;}
+  .wi-move{display:flex;gap:6px;}
+  .wi-mv{flex:1;background:rgba(191,140,66,.14);border:1px solid var(--signal);color:var(--signal);border-radius:6px;padding:7px 4px;font-size:12px;cursor:pointer;}
+  .wi-mv:disabled{cursor:default;}
   .wi-btns button,.wi-btns label{flex:1;text-align:center;border:none;border-radius:5px;padding:7px 0;font-size:11.5px;cursor:pointer;font-family:'Noto Sans TC';}
   .wi-rep{background:#f3f1ec;color:#cfd4dc;} .wi-del{background:#3a2030;color:#ff8a8a;}
   .mv{background:#f3f1ec;border:1px solid #e2ddd0;color:#8b7a55;border-radius:5px;padding:8px 10px;cursor:pointer;font-size:12px;flex:none;font-weight:700;}
@@ -1499,11 +1502,18 @@ function compressImageBG(file, cb){
 function wiGridHTML(si){
   const w=DATA.wraps[si]; const list=(WRAP_EDIT&&WRAP_EDIT[w])||[];
   if(!list.length) return `<div class="hint">此系列目前沒有圖片,按下方按鈕上傳。</div>`;
-  return `<div class="wi-grid">${list.map((it,i)=>`<div class="wi-item"><img src="${it.img}" loading="lazy"><input value="${esc(it.label||"")}" placeholder="樣式名稱" oninput="wiLabel(${si},${i},this.value)"><div class="wi-btns"><label class="wi-rep">換圖<input type="file" accept="image/*" style="display:none" onchange="wiReplace(${si},${i},event)"></label><button class="wi-del" onclick="wiDel(${si},${i})">刪除</button></div></div>`).join("")}</div>`;
+  return `<div class="wi-grid">${list.map((it,i)=>`<div class="wi-item"><img src="${it.img}" loading="lazy"><input value="${esc(it.label||"")}" placeholder="樣式名稱" oninput="wiLabel(${si},${i},this.value)"><div class="wi-move"><button class="wi-mv" title="往前移" onclick="wiMove(${si},${i},-1)" ${i===0?'disabled style="opacity:.3"':''}>◀ 前移</button><button class="wi-mv" title="往後移" onclick="wiMove(${si},${i},1)" ${i===list.length-1?'disabled style="opacity:.3"':''}>後移 ▶</button></div><div class="wi-btns"><label class="wi-rep">換圖<input type="file" accept="image/*" style="display:none" onchange="wiReplace(${si},${i},event)"></label><button class="wi-del" onclick="wiDel(${si},${i})">刪除</button></div></div>`).join("")}</div>`;
 }
 function wiRefresh(si){ const el=document.getElementById("wiS"+si); if(el) el.innerHTML=wiGridHTML(si); }
 function wiLabel(si,i,v){ const w=DATA.wraps[si]; if(WRAP_EDIT&&WRAP_EDIT[w]&&WRAP_EDIT[w][i]) WRAP_EDIT[w][i].label=v; }
 function wiDel(si,i){ if(!confirm("刪除這張樣式圖?")) return; const w=DATA.wraps[si]; WRAP_EDIT[w].splice(i,1); wiRefresh(si); }
+// 包膜圖片:移動位置(dir=-1前移, dir=1後移)
+function wiMove(si,i,dir){
+  const w=DATA.wraps[si]; const list=WRAP_EDIT[w]; if(!list) return;
+  const j=i+dir; if(j<0||j>=list.length) return;
+  const tmp=list[i]; list[i]=list[j]; list[j]=tmp;
+  ADMIN_DIRTY=true; wiRefresh(si);
+}
 function wiAdd(si,e){
   const w=DATA.wraps[si]; if(!WRAP_EDIT[w]) WRAP_EDIT[w]=[];
   const files=[...(e.target.files||[])]; if(!files.length) return;
